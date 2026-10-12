@@ -15,7 +15,11 @@ export default function GalaRegistrationForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [bringingGuest, setBringingGuest] = useState('')
+  const [childrenCount, setChildrenCount] = useState('0')
   const [hasAllergies, setHasAllergies] = useState('')
+  const childNumber = Number(childrenCount)
+  const isChildCountValid = childrenCount.trim() !== '' && Number.isSafeInteger(childNumber) && childNumber >= 0
+  const totalAttendees = 1 + (bringingGuest === 'Yes' ? 1 : 0) + childNumber
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -59,8 +63,8 @@ export default function GalaRegistrationForm() {
         </div>
 
         <fieldset aria-describedby="guest-help">
-          <legend className="mb-1 text-sm font-semibold">Will you be bringing a guest? <span className="text-[#8a6523]">*</span></legend>
-          <p id="guest-help" className="mb-3 text-sm text-[#6d6558]">Each attendee may bring a maximum of one guest.</p>
+          <legend className="mb-1 text-sm font-semibold">Will you be bringing a guest age 13 or older? <span className="text-[#8a6523]">*</span></legend>
+          <p id="guest-help" className="mb-3 text-sm text-[#6d6558]">Each attendee may bring one guest age 13 or older, plus children ages 12 and under.</p>
           <div className="flex gap-3">
             {['Yes', 'No'].map((answer) => (
               <label key={answer} className={choiceClass}>
@@ -71,8 +75,14 @@ export default function GalaRegistrationForm() {
           </div>
         </fieldset>
 
+        <div>
+          <label htmlFor="children-count" className="mb-2 block text-sm font-semibold">How many children ages 12 and under will you be bringing? <span className="text-[#8a6523]">*</span></label>
+          <input id="children-count" name="children_count" type="number" inputMode="numeric" min={0} step={1} required value={childrenCount} onChange={(event) => setChildrenCount(event.target.value)} aria-describedby="children-help" className={inputClass} />
+          <p id="children-help" className="mt-2 text-sm leading-relaxed text-[#6d6558]">Children may attend in addition to your one guest. Enter 0 if you are not bringing any children.</p>
+        </div>
+
         <fieldset aria-describedby="allergy-help">
-          <legend className="mb-1 text-sm font-semibold">Do you or your guest have any food allergies? <span className="text-[#8a6523]">*</span></legend>
+          <legend className="mb-1 text-sm font-semibold">Do you or anyone you’re bringing have any food allergies? <span className="text-[#8a6523]">*</span></legend>
           <p id="allergy-help" className="mb-3 text-sm text-[#6d6558]">Let us know so we can plan for you.</p>
           <div className="flex gap-3">
             {['Yes', 'No'].map((answer) => (
@@ -85,16 +95,16 @@ export default function GalaRegistrationForm() {
           {hasAllergies === 'Yes' ? (
             <div className="mt-4">
               <label htmlFor="allergy-details" className="mb-2 block text-sm font-semibold">Food allergy details <span className="text-[#8a6523]">*</span></label>
-              <textarea id="allergy-details" name="food_allergy_details" required maxLength={2000} rows={3} aria-describedby="allergy-details-help" placeholder="For example: I have a peanut allergy; my guest has a shellfish allergy." className={`${inputClass} resize-y`} />
-              <p id="allergy-details-help" className="mt-2 text-xs leading-relaxed text-[#6d6558]">Please list the allergies and indicate whether they apply to you, your guest, or both.</p>
+              <textarea id="allergy-details" name="food_allergy_details" required maxLength={2000} rows={3} aria-describedby="allergy-details-help" placeholder="For example: I have a peanut allergy; my child has a dairy allergy." className={`${inputClass} resize-y`} />
+              <p id="allergy-details-help" className="mt-2 text-xs leading-relaxed text-[#6d6558]">Please list the allergies and indicate who they apply to: you, your guest, or any children you’re bringing.</p>
             </div>
           ) : null}
         </fieldset>
 
-        {bringingGuest ? (
+        {bringingGuest && isChildCountValid ? (
           <p className="flex items-center gap-2 border-t border-[#e6ddce] pt-5 text-sm text-[#6d6558]" role="status">
             <Users className="h-4 w-4 text-[#8a6523]" aria-hidden="true" />
-            {bringingGuest === 'Yes' ? 'Registering 2 attendees: you and one guest.' : 'Registering 1 attendee: you.'}
+            Registering {totalAttendees} {totalAttendees === 1 ? 'attendee' : 'attendees'}: you{bringingGuest === 'Yes' ? ', one guest' : ''}{childNumber > 0 ? `${bringingGuest === 'Yes' ? ', and' : ' and'} ${childNumber} ${childNumber === 1 ? 'child' : 'children'} ages 12 and under` : ''}.
           </p>
         ) : null}
       </fieldset>

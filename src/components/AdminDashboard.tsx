@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sparkline } from '@/components/admin/Sparkline'
-import { GALA_EVENT_SLUG } from '@/lib/gala-registration'
+import { GALA_EVENT_SLUG, getGalaAttendanceSummary } from '@/lib/gala-registration'
 
 type Source = 'event' | 'connect'
 
@@ -360,6 +360,7 @@ export default function AdminDashboard() {
           todayStart.setHours(0, 0, 0, 0)
           const todayCount = rows.filter((r) => new Date(r.created_at) >= todayStart).length
           const latestRow = rows[0]
+          const galaSummary = getGalaAttendanceSummary(rows.filter((row) => row.group_key === GALA_EVENT_SLUG).map((row) => row.data))
           const orderedKeys = reorderKeys(allKeys)
 
           const q = detailSearch.trim().toLowerCase()
@@ -481,7 +482,8 @@ export default function AdminDashboard() {
 
               {selected.source === 'event' && selected.key === GALA_EVENT_SLUG ? (
                 <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-gray-700" aria-label="Gala attendance summary">
-                  <p><strong>{rows.reduce((total, row) => total + (row.data.bringing_guest === 'Yes' ? 2 : 1), 0)}</strong> total attendees, including <strong>{rows.filter((row) => row.data.bringing_guest === 'Yes').length}</strong> guests</p>
+                  <p><strong>{galaSummary.attendeeCount}</strong> {galaSummary.missingChildrenCount ? 'recorded attendees' : 'total attendees'}, including <strong>{galaSummary.guestCount}</strong> guests and <strong>{galaSummary.childrenCount}</strong> children ages 12 and under</p>
+                  {galaSummary.missingChildrenCount > 0 ? <p className="mt-1">{galaSummary.missingChildrenCount} earlier {galaSummary.missingChildrenCount === 1 ? 'registration does' : 'registrations do'} not include a children count. Confirm those counts for a complete headcount.</p> : null}
                   <p className="mt-1"><strong>{rows.filter((row) => row.data.has_food_allergies === 'Yes').length}</strong> registrations reporting food allergies. See individual responses for details.</p>
                 </div>
               ) : null}

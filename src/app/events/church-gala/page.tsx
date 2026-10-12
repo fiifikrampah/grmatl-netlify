@@ -45,7 +45,7 @@ export default function ChurchGalaPage() {
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8a6523]">You’re invited</p>
             <h2 id="registration-heading" className="font-[family-name:var(--font-gala-display)] text-5xl font-medium leading-[1.1] sm:text-6xl">A place for you.<br /><span className="italic text-[#8a6523]">A celebration for us all.</span></h2>
             <p className="mt-6 max-w-sm text-base leading-relaxed text-[#6d6558]">Let us know you’re coming so we can plan our headcount and prepare for any food allergies.</p>
-            <p className="mt-4 max-w-sm text-base leading-relaxed text-[#6d6558]">You’re welcome to bring one guest. Please include their food allergies when registering.</p>
+            <p className="mt-4 max-w-sm text-base leading-relaxed text-[#6d6558]">You’re welcome to bring one guest age 13 or older, plus children ages 12 and under. Please include everyone’s food allergies when registering.</p>
             <div className="mt-8 border-t border-[#ded5c4] pt-6"><p className="text-sm font-semibold">Saturday, November 28, 2026</p><p className="mt-2 text-sm text-[#6d6558]">More event details will be shared soon.</p></div>
           </div>
           <div className="rounded-2xl border border-[#e6ddce] bg-[#fffdf9] p-6 shadow-[0_12px_40px_rgba(64,48,19,0.05)] sm:p-9">
