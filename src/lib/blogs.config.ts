@@ -28,7 +28,7 @@ export const blogPosts: BlogPostConfig[] = [
       'We cultivate a fruitful heart of gratitude this month. It is good to praise the Lord and sing for joy at His deeds…',
     date: '2026-11-01',
     imagePath: '/images/blog/nov26-thankfulness.webp',
-    published: false,
+    published: true,
   },
   {
     slug: 'october-2026-impact',
