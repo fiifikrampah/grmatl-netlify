@@ -42,3 +42,7 @@ next-env.d.ts
 
 # Local Netlify folder
 .netlify
+
+# Theme assets
+GRM_2027_PEACE/
+output/

@@ -19,7 +19,7 @@ export const blogPosts: BlogPostConfig[] = [
       'We bear fruit that remains for generations this month. Chosen and appointed to go and bear fruit that will last…',
     date: '2026-12-01',
     imagePath: '/images/blog/dec26-legacy.webp',
-    published: false,
+    published: true,
   },
   {
     slug: 'november-2026-thankfulness',
