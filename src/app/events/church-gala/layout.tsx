@@ -1,17 +1,18 @@
 import type { Metadata } from 'next'
-import { Cinzel, Cormorant_Garamond } from 'next/font/google'
+import localFont from 'next/font/local'
 
-const galaTitle = Cinzel({
-  subsets: ['latin'],
-  weight: ['500', '600'],
+const galaTitle = localFont({
+  src: '../../fonts/cinzel/Cinzel.woff2',
+  weight: '500 600',
   variable: '--font-gala-title',
   display: 'swap',
 })
 
-const galaDisplay = Cormorant_Garamond({
-  subsets: ['latin'],
-  weight: ['500', '600'],
-  style: ['normal', 'italic'],
+const galaDisplay = localFont({
+  src: [
+    { path: '../../fonts/cormorant-garamond/CormorantGaramond.woff2', weight: '500 600', style: 'normal' },
+    { path: '../../fonts/cormorant-garamond/CormorantGaramond-Italic.woff2', weight: '500 600', style: 'italic' },
+  ],
   variable: '--font-gala-display',
   display: 'swap',
 })

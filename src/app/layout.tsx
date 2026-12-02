@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
-import { Manrope, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import ConditionalLayout from "@/components/ConditionalLayout";
 
-const manrope = Manrope({
-  subsets: ["latin"],
+const manrope = localFont({
+  src: "./fonts/manrope/Manrope.woff2",
+  weight: "200 800",
   variable: "--font-manrope",
-  display: "swap", // Show text immediately with fallback, then swap when font loads
+  display: "swap",
 });
 
-const fraunces = Fraunces({
-  subsets: ["latin"],
+const fraunces = localFont({
+  src: "./fonts/fraunces/Fraunces.woff2",
+  weight: "400 700",
   variable: "--font-fraunces",
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
