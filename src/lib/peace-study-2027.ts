@@ -76,3 +76,39 @@ export function getStudyQuarter(slug: string) {
 export function lessonSequence(quarter: StudyQuarter) {
   return quarter.data.months.flatMap((month) => month.weeks.map((week) => ({ month, week })))
 }
+
+const entities: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', nbsp: ' ', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', mdash: '—', ndash: '–', hellip: '…' }
+/** Text of a trusted HTML fragment, for summaries and labels. */
+export const plainText = (html: string) =>
+  html.replace(/<[^>]+>/g, '').replace(/&(#\d+|[a-z]+);/g, (m, e: string) => (e[0] === '#' ? String.fromCharCode(+e.slice(1)) : entities[e] ?? m)).trim()
+
+/** Just the reference from a monthly Scripture line that may also quote the verse. */
+export const scriptureRef = (s: string) => s.split(/,\s*“/)[0].trim()
+
+/** One page of a quarter guide: the introduction, the character study, a month overview, a week, or the conclusion. */
+export type StudyPage =
+  | { kind: 'introduction' | 'character' | 'conclusion'; slug: string; label: string }
+  | { kind: 'month'; slug: string; label: string; month: StudyMonth }
+  | { kind: 'week'; slug: string; label: string; month: StudyMonth; week: StudyLesson }
+
+/** Every page of a quarter in reading order, for routes and previous / next links. */
+export function quarterPages(quarter: StudyQuarter): StudyPage[] {
+  const { data } = quarter
+  return [
+    { kind: 'introduction', slug: 'introduction', label: 'Quarter Introduction' },
+    { kind: 'character', slug: 'character', label: `Meet ${data.character.name}` },
+    ...data.months.flatMap((month): StudyPage[] => [
+      { kind: 'month', slug: month.id, label: `${month.name} overview`, month },
+      ...month.weeks.map((week): StudyPage => ({ kind: 'week', slug: week.id, label: `${month.name} · Week ${week.n}`, month, week })),
+    ]),
+    { kind: 'conclusion', slug: 'conclusion', label: 'Quarter Conclusion' },
+  ]
+}
+
+export const studyHref = (quarter: { slug: string }, page?: string) => `/bible-study/2027/${quarter.slug}${page ? `/${page}` : ''}`
+
+/** The primary reading for a week, from its Scriptures list ("Primary: Romans 5:1–11"). */
+export const primaryReading = (week: StudyLesson) => {
+  const m = plainText(week.scriptures).match(/Primary:\s*([^\n]+)/)
+  return m ? m[1].trim() : ''
+}
