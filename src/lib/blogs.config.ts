@@ -1,5 +1,7 @@
-// On-site blog posts. Add new posts here; each slug must have a content component in [slug]/page.tsx.
-// Set published: false to hide a post from the listing and from direct URLs until it's ready.
+// On-site blog posts. Dates are publication dates in the church's local time.
+// Set published: false to keep a post hidden even after its scheduled date.
+
+import { peace2027Posts } from '@/lib/peace-2027-posts'
 
 export interface BlogPostConfig {
   slug: string
@@ -12,6 +14,9 @@ export interface BlogPostConfig {
 }
 
 export const blogPosts: BlogPostConfig[] = [
+  ...peace2027Posts.map(({ slug, title, excerpt, date, imagePath }) => ({
+    slug, title, excerpt, date, imagePath,
+  })),
   {
     slug: 'december-2026-legacy',
     title: 'December: Legacy',
@@ -141,7 +146,24 @@ export function getAllBlogPosts(): BlogPostConfig[] {
   )
 }
 
-/** Only published posts. Use for the blog listing and static params. */
-export function getPublishedBlogPosts(): BlogPostConfig[] {
-  return getAllBlogPosts().filter((p) => p.published !== false)
+/** Publication changes at midnight in Atlanta, regardless of the server's timezone. */
+export function getAtlantaDate(now: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(now)
+  const part = (type: string) => parts.find((value) => value.type === type)?.value
+  return `${part('year')}-${part('month')}-${part('day')}`
+}
+
+export function isBlogPostPublished(post: BlogPostConfig, now: Date = new Date()): boolean {
+  return post.published !== false && post.date <= getAtlantaDate(now)
+}
+
+export function getPublishedBlogPostBySlug(slug: string, now: Date = new Date()): BlogPostConfig | undefined {
+  const post = getBlogPostBySlug(slug)
+  return post && isBlogPostPublished(post, now) ? post : undefined
+}
+
+export function getPublishedBlogPosts(now: Date = new Date()): BlogPostConfig[] {
+  return getAllBlogPosts().filter((post) => isBlogPostPublished(post, now))
 }

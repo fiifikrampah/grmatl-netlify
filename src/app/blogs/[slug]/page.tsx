@@ -3,9 +3,10 @@ import { existsSync } from 'fs'
 import { join } from 'path'
 import { notFound } from 'next/navigation'
 import {
-  getBlogPostBySlug,
-  getPublishedBlogPosts,
+  getPublishedBlogPostBySlug,
 } from '@/lib/blogs.config'
+import { getPeace2027PostBySlug } from '@/lib/peace-2027-posts'
+import { Peace2027Post } from '@/components/blog/Peace2027Post'
 import { FruitfulnessPost } from '@/components/blog/FruitfulnessPost'
 import { ConsecrationPost } from '@/components/blog/ConsecrationPost'
 import { EstablishmentPost } from '@/components/blog/EstablishmentPost'
@@ -20,8 +21,12 @@ import { ImpactPost } from '@/components/blog/ImpactPost'
 import { ThankfulnessPost } from '@/components/blog/ThankfulnessPost'
 import { LegacyPost } from '@/components/blog/LegacyPost'
 
+export const dynamic = 'force-dynamic'
+
 // Map slug to the component that renders the full article. Pass imagePath for monthly posts that show a banner; slug for Amen button.
 function getPostContent(slug: string, imagePath?: string) {
+  const peacePost = getPeace2027PostBySlug(slug)
+  if (peacePost) return <Peace2027Post post={peacePost} />
   switch (slug) {
     case '2026-our-year-of-fruitfulness':
       return <FruitfulnessPost slug={slug} />
@@ -54,18 +59,13 @@ function getPostContent(slug: string, imagePath?: string) {
   }
 }
 
-export async function generateStaticParams() {
-  const posts = getPublishedBlogPosts()
-  return posts.map((post) => ({ slug: post.slug }))
-}
-
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>
 }): Promise<Metadata> {
   const { slug } = await params
-  const post = getBlogPostBySlug(slug)
+  const post = getPublishedBlogPostBySlug(slug)
 
   if (!post) {
     return {
@@ -121,8 +121,8 @@ export default async function BlogPostPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const post = getBlogPostBySlug(slug)
-  if (!post || post.published === false) {
+  const post = getPublishedBlogPostBySlug(slug)
+  if (!post) {
     notFound()
   }
   const content = getPostContent(slug, post.imagePath)

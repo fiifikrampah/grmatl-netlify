@@ -5,6 +5,8 @@ import { BookOpen, Calendar, ArrowRight } from 'lucide-react'
 import Reveal from '@/components/Reveal'
 import { getPublishedBlogPosts } from '@/lib/blogs.config'
 
+export const dynamic = 'force-dynamic'
+
 /** Format an ISO date string (YYYY-MM-DD) as a local calendar date so it displays correctly in all timezones. */
 function formatBlogDate(
   isoDate: string,
@@ -73,7 +75,7 @@ export default async function BlogsPage() {
                         src={post.imagePath}
                         alt={post.title}
                         fill
-                        className={`${post.slug === 'december-2026-legacy' ? 'object-contain bg-[#002a42]' : post.slug === 'november-2026-thankfulness' ? 'object-contain bg-[#fff9ad]' : post.slug === 'october-2026-impact' ? 'object-contain bg-[#e6f6fc]' : post.slug === 'september-2026-generosity' ? 'object-contain bg-[#f7f4eb]' : 'object-cover object-center'} transition-transform duration-700 group-hover:scale-105`}
+                        className={`${post.date.startsWith('2027-') ? 'object-contain bg-[#213c3b]' : post.slug === 'december-2026-legacy' ? 'object-contain bg-[#002a42]' : post.slug === 'november-2026-thankfulness' ? 'object-contain bg-[#fff9ad]' : post.slug === 'october-2026-impact' ? 'object-contain bg-[#e6f6fc]' : post.slug === 'september-2026-generosity' ? 'object-contain bg-[#f7f4eb]' : 'object-cover object-center'} transition-transform duration-700 group-hover:scale-105`}
                         quality={92}
                         sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
                       />
