@@ -16,6 +16,8 @@ const shortPathRewrites = events
   ]);
 
 const nextConfig: NextConfig = {
+  // Optional separate build folder (NEXT_DIST_DIR) so a preview server can run beside another one
+  distDir: process.env.NEXT_DIST_DIR || '.next',
   async rewrites() {
     return [
       ...shortPathRewrites,

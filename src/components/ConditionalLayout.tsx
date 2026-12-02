@@ -9,9 +9,10 @@ export default function ConditionalLayout({ children }: { children: React.ReactN
   const isAdminRoute = pathname?.startsWith('/admin')
   const isThankYou = pathname === '/thank-you'
   const isConnectRoute = pathname?.startsWith('/connect')
+  const isStudyRoute = /^\/bible-study\/2027(\/|$)/.test(pathname ?? '')
 
-  if (isAdminRoute || isThankYou || isConnectRoute) {
-    // Admin, thank-you, and connect (QR landing) pages have no header/footer
+  if (isAdminRoute || isThankYou || isConnectRoute || isStudyRoute) {
+    // Admin, thank-you, connect (QR landing) and the hidden 2027 Bible study pages have no header/footer
     return <>{children}</>
   }
 
