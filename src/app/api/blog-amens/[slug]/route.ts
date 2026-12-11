@@ -1,5 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
 import { NextResponse } from 'next/server'
+import { getD1 } from '@/lib/d1'
 
 // Requires Supabase table: blog_amens (slug text PRIMARY KEY, count integer NOT NULL DEFAULT 0)
 // Run scripts/supabase-blog-amens.sql in the Supabase SQL Editor.
@@ -25,6 +26,11 @@ export async function GET(
     return NextResponse.json({ error: 'Slug required' }, { status: 400 })
   }
 
+  const db = await getD1()
+  if (db) {
+    const row = await db.prepare('SELECT count FROM blog_amens WHERE slug = ?').bind(slug).first<{ count: number }>()
+    return NextResponse.json({ count: row?.count ?? 0 })
+  }
   const supabase = getSupabase()
   const { data, error } = await supabase
     .from('blog_amens')
@@ -51,6 +57,11 @@ export async function POST(
     return NextResponse.json({ error: 'Slug required' }, { status: 400 })
   }
 
+  const db = await getD1()
+  if (db) {
+    const row = await db.prepare('INSERT INTO blog_amens (slug, count) VALUES (?, 1) ON CONFLICT(slug) DO UPDATE SET count = count + 1 RETURNING count').bind(slug).first<{ count: number }>()
+    return NextResponse.json({ count: row?.count ?? 1 })
+  }
   const supabase = getSupabase()
   const { data: existing } = await supabase
     .from('blog_amens')

@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Sparkline } from '@/components/admin/Sparkline'
 import { GALA_EVENT_SLUG, getGalaAttendanceSummary } from '@/lib/gala-registration'
+import { MEMBERSHIP_SLUG } from '@/lib/membership'
 
 type Source = 'event' | 'connect'
 
@@ -122,8 +123,8 @@ function keyPriority(key: string): number {
   if (/^(fullname|name|yourname)$/.test(k)) return 0
   if (/^firstname$/.test(k)) return 1
   if (/^lastname$/.test(k)) return 2
-  if (/email/.test(k)) return 3
-  if (/(phone|mobile|cell)/.test(k)) return 4
+  if (/(phone|mobile|cell)/.test(k)) return 3
+  if (/email/.test(k)) return 4
   if (/(address|city|state|zip|country)/.test(k)) return 5
   return 99
 }
@@ -338,6 +339,20 @@ export default function AdminDashboard() {
     window.URL.revokeObjectURL(url)
   }
 
+  const downloadMembership = async () => {
+    const { membershipWorkbook } = await import('@/lib/membership-export')
+    const bytes = membershipWorkbook(rows.map(row => ({ ...row.data, created_at: new Date(row.created_at).toLocaleString() })))
+    const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    const url = window.URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `membership-submissions-${new Date().toISOString().slice(0, 10)}.xlsx`
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
+  }
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -424,19 +439,19 @@ export default function AdminDashboard() {
                   Back
                 </Button>
                 <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-semibold uppercase tracking-wide">
-                  {isEvent ? 'Event' : 'Connect'}
+                  {selected.key === MEMBERSHIP_SLUG && isEvent ? 'Membership' : isEvent ? 'Event' : 'Connect'}
                 </span>
                 <h1 className="text-xl sm:text-2xl font-bold text-grm-primary flex-1 min-w-0 truncate">
                   {selected.label}
                 </h1>
                 <Button
-                  onClick={downloadCSV}
+                  onClick={selected.source === 'event' && selected.key === MEMBERSHIP_SLUG ? downloadMembership : downloadCSV}
                   size="sm"
                   className="bg-grm-primary hover:bg-grm-secondary"
                   disabled={rows.length === 0}
                 >
                   <Download className="h-4 w-4 mr-1.5" />
-                  Download Submissions
+                  {selected.source === 'event' && selected.key === MEMBERSHIP_SLUG ? 'Download Excel' : 'Download Submissions'}
                 </Button>
               </div>
 
@@ -832,6 +847,8 @@ export default function AdminDashboard() {
       }
   )
   const activeConnectForms = allConnectForms.filter((f) => f.submission_count > 0)
+  const membership = events.find(event => event.slug === MEMBERSHIP_SLUG)
+  const eventRegistrations = events.filter(event => event.slug !== MEMBERSHIP_SLUG)
   const inactiveConnectForms = allConnectForms.filter((f) => f.submission_count === 0)
 
   const firstName = user?.email?.split('@')[0]?.split('.')[0] || ''
@@ -994,6 +1011,13 @@ export default function AdminDashboard() {
 
           {/* Categories (right) */}
           <div className="lg:col-span-7 order-1 lg:order-2 space-y-8">
+            <section>
+              <div className="flex items-center gap-2 mb-4"><UserPlus className="h-4 w-4 text-grm-primary" /><h2 className="text-lg sm:text-xl font-bold text-grm-primary">Membership</h2></div>
+              <button className="w-full text-left bg-white rounded-xl border border-gray-200/70 px-5 py-4 shadow-sm hover:border-grm-primary/40" onClick={() => setSelected({ source: 'event', key: MEMBERSHIP_SLUG, label: 'Membership Submissions' })}>
+                <span className="flex items-center justify-between gap-3"><span className="text-sm font-semibold text-grm-primary">Membership Submissions</span><span className="text-lg font-bold text-grm-primary">{membership?.response_count || 0}</span></span>
+                <span className="mt-1 block text-xs text-gray-500">{membership ? `Latest ${relativeTime(membership.latest_response)}` : 'No submissions yet'}</span>
+              </button>
+            </section>
             {/* Connect Submissions */}
             <section>
               <div className="flex items-center gap-2 mb-4">
@@ -1072,9 +1096,9 @@ export default function AdminDashboard() {
                 <h2 className="text-lg sm:text-xl font-bold text-grm-primary">Event Registrations</h2>
               </div>
 
-              {events.length > 0 ? (
+              {eventRegistrations.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-                  {events.map((event) => {
+                  {eventRegistrations.map((event) => {
                     const hasWeekActivity = (event.week_counts || []).some((v) => v > 0)
                     return (
                       <button

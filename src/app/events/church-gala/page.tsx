@@ -27,7 +27,7 @@ export default function ChurchGalaPage() {
               <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-[#d5b36a]" aria-hidden="true" />
               <div><p className="font-semibold"><time dateTime="2026-11-28">Saturday, November 28, 2026</time></p><p className="mt-1 text-sm text-[#d7cdb8]">The Saturday after Black Friday</p></div>
             </div>
-            <a href="#register" className="mt-9 inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#e4c780] px-7 py-4 text-sm font-semibold text-[#242019] transition-colors hover:bg-[#f2dca5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4c780]">Register to attend<ArrowDown className="h-4 w-4" aria-hidden="true" /></a>
+            <a href="#register" className="mt-9 inline-flex min-h-12 items-center justify-center gap-3 rounded-xl bg-[#e4c780] px-7 py-4 text-sm font-semibold text-[#242019] transition-colors hover:bg-[#f2dca5] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#e4c780]">{event.isRegistrationOpen ? 'Register to attend' : 'Registration details'}<ArrowDown className="h-4 w-4" aria-hidden="true" /></a>
             <p className="mt-5 text-sm text-[#d7cdb8]">Time, venue, and more details to follow.</p>
           </div>
           <figure className="mx-auto w-full max-w-sm lg:max-w-none">
@@ -44,8 +44,7 @@ export default function ChurchGalaPage() {
           <div className="lg:pt-5">
             <p className="mb-5 text-xs font-semibold uppercase tracking-[0.22em] text-[#8a6523]">You’re invited</p>
             <h2 id="registration-heading" className="font-[family-name:var(--font-gala-display)] text-5xl font-medium leading-[1.1] sm:text-6xl">A place for you.<br /><span className="italic text-[#8a6523]">A celebration for us all.</span></h2>
-            <p className="mt-6 max-w-sm text-base leading-relaxed text-[#6d6558]">Let us know you’re coming so we can plan our headcount and prepare for any food allergies.</p>
-            <p className="mt-4 max-w-sm text-base leading-relaxed text-[#6d6558]">You’re welcome to bring one guest age 13 or older, plus children ages 12 and under. Please include everyone’s food allergies when registering.</p>
+            {event.isRegistrationOpen && <><p className="mt-6 max-w-sm text-base leading-relaxed text-[#6d6558]">Let us know you’re coming so we can plan our headcount and prepare for any food allergies.</p><p className="mt-4 max-w-sm text-base leading-relaxed text-[#6d6558]">You’re welcome to bring one guest age 13 or older, plus children ages 12 and under. Please include everyone’s food allergies when registering.</p></>}
             <div className="mt-8 border-t border-[#ded5c4] pt-6"><p className="text-sm font-semibold">Saturday, November 28, 2026</p><p className="mt-2 text-sm text-[#6d6558]">More event details will be shared soon.</p></div>
           </div>
           <div className="rounded-2xl border border-[#e6ddce] bg-[#fffdf9] p-6 shadow-[0_12px_40px_rgba(64,48,19,0.05)] sm:p-9">

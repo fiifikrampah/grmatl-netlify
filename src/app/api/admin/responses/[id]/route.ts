@@ -1,45 +1,22 @@
+import { getAdminUser } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
-import type { SupabaseClient } from '@supabase/supabase-js'
+import { getD1 } from '@/lib/d1'
 
-async function checkAdmin(supabase: SupabaseClient) {
-  const { data: { user }, error: authError } = await supabase.auth.getUser()
-  
-  if (authError || !user) {
-    return { authorized: false, error: 'Unauthorized' }
-  }
-
-  const { data: adminUser, error: adminError } = await supabase
-    .from('admin_users')
-    .select('*')
-    .ilike('email', user.email?.toLowerCase().trim() || '')
-    .single()
-
-  if (adminError || !adminUser) {
-    return { authorized: false, error: 'Forbidden' }
-  }
-
-  return { authorized: true }
-}
-
-// Delete a response (admin only)
 export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params
-    const supabase = await createClient()
+    const supabase = process.env.DATA_BACKEND === 'd1' ? null : await createClient()
     
-    const adminCheck = await checkAdmin(supabase)
-    if (!adminCheck.authorized) {
-      return NextResponse.json(
-        { error: adminCheck.error },
-        { status: adminCheck.error === 'Unauthorized' ? 401 : 403 }
-      )
-    }
+    if (!await getAdminUser()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
-    const { error } = await supabase
+    const db = await getD1()
+    const { error } = db
+      ? (await db.prepare('DELETE FROM event_responses WHERE id = ?').bind(id).run(), { error: null })
+      : await supabase!
       .from('event_responses')
       .delete()
       .eq('id', id)

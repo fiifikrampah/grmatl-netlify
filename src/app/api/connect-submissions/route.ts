@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js'
 import { Resend } from 'resend'
 import { NextResponse, after } from 'next/server'
+import { getD1 } from '@/lib/d1'
 
 const NOTIFICATION_EMAIL = 'grmmedia16@gmail.com'
 
@@ -10,15 +11,11 @@ const FORM_LABELS: Record<string, string> = {
   experience: 'Share Your Experience',
 }
 
-// Module-scope clients: created once per warm invocation instead of per request.
-// Saves ~10-50ms of client construction on every repeat call.
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-})
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
 
 const resendApiKey = process.env.RESEND_API_KEY
 const resend = resendApiKey ? new Resend(resendApiKey) : null
@@ -87,7 +84,10 @@ export async function POST(request: Request) {
 
     // Insert only — no .select().single() because the client doesn't need the row back.
     // Skipping the select avoids an extra read round-trip on every submission.
-    const { error: insertError } = await supabase
+    const db = await getD1()
+    const { error: insertError } = db
+      ? (await db.prepare('INSERT INTO connect_submissions (id, form_type, submission_data) VALUES (?, ?, ?)').bind(crypto.randomUUID(), form_type, JSON.stringify(submission_data)).run(), { error: null })
+      : await getSupabase()
       .from('connect_submissions')
       .insert({ form_type, submission_data })
 

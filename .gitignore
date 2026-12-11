@@ -47,3 +47,7 @@ next-env.d.ts
 # Theme assets
 GRM_2027_PEACE/
 output/
+/dist/
+.vinext/
+.cloudflare/
+.dev.vars*

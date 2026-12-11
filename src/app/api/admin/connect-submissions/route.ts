@@ -1,39 +1,31 @@
-import { createClient } from '@/lib/supabase/server'
+import { getAdminUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
+import { decodeJsonRows, getD1 } from '@/lib/d1'
 
 // Get connect submissions grouped by form_type, or all rows for a specific form_type.
 export async function GET(request: Request) {
   try {
-    const supabase = await createClient()
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const { data: adminUser, error: adminError } = await supabase
-      .from('admin_users')
-      .select('*')
-      .ilike('email', user.email?.toLowerCase().trim() || '')
-      .single()
-
-    if (adminError || !adminUser) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    if (!await getAdminUser()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     const { searchParams } = new URL(request.url)
     const formType = searchParams.get('form_type')
 
     // Bypass RLS for admin reads after the admin check above.
-    const adminDb = createAdminClient()
+    const adminDb = process.env.DATA_BACKEND === 'd1' ? null : createAdminClient()
+    const db = await getD1()
+
+    if (db) {
+      if (formType) {
+        const { results } = await db.prepare('SELECT * FROM connect_submissions WHERE form_type = ? ORDER BY created_at DESC, id DESC').bind(formType).all()
+        return NextResponse.json({ submissions: decodeJsonRows(results, 'submission_data') })
+      }
+      const { results } = await db.prepare('SELECT form_type, count(*) AS submission_count, max(created_at) AS latest_submission FROM connect_submissions GROUP BY form_type ORDER BY latest_submission DESC').all()
+      return NextResponse.json({ forms: results })
+    }
 
     if (formType) {
-      const { data: submissions, error } = await adminDb
+      const { data: submissions, error } = await adminDb!
         .from('connect_submissions')
         .select('*')
         .eq('form_type', formType)
@@ -46,7 +38,7 @@ export async function GET(request: Request) {
 
       return NextResponse.json({ submissions: submissions || [] })
     } else {
-      const { data: submissions, error } = await adminDb
+      const { data: submissions, error } = await adminDb!
         .from('connect_submissions')
         .select('form_type, created_at')
 

@@ -1,54 +1,54 @@
-import { createClient } from '@/lib/supabase/server'
+import { getAdminUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
+import { decodeJsonRows, getD1 } from '@/lib/d1'
 
 // Get all unique event slugs and their response counts (admin only)
 export async function GET(request: Request) {
   try {
-    const supabase = await createClient()
-    
-    // Check if user is authenticated
-    const { data: { user }, error: authError } = await supabase.auth.getUser()
-    
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    // Check if user is admin
-    const { data: adminUser, error: adminError } = await supabase
-      .from('admin_users')
-      .select('*')
-      .ilike('email', user.email?.toLowerCase().trim() || '')
-      .single()
-
-    if (adminError || !adminUser) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    if (!await getAdminUser()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     // Get optional event_slug query parameter
     const { searchParams } = new URL(request.url)
     const eventSlug = searchParams.get('event_slug')
 
     // Bypass RLS for admin reads after the admin check above.
-    const adminDb = createAdminClient()
+    const adminDb = process.env.DATA_BACKEND === 'd1' ? null : createAdminClient()
+    const db = await getD1()
+
+    if (db) {
+      if (eventSlug) {
+        const { results } = await db.prepare('SELECT * FROM event_responses WHERE event_slug = ? ORDER BY created_at DESC, id DESC').bind(eventSlug).all()
+        return NextResponse.json({ responses: decodeJsonRows(results, 'response_data') })
+      }
+      const { results } = await db.prepare('SELECT event_slug AS slug, count(*) AS response_count, max(created_at) AS latest_response FROM event_responses GROUP BY event_slug ORDER BY latest_response DESC').all()
+      return NextResponse.json({ events: results })
+    }
 
     if (eventSlug) {
       // Get responses for specific event
-      const { data: responses, error } = await adminDb
-        .from('event_responses')
-        .select('*')
-        .eq('event_slug', eventSlug)
-        .order('created_at', { ascending: false })
-
-      if (error) {
-        console.error('Error fetching responses:', error)
-        return NextResponse.json({ error: 'Failed to fetch responses' }, { status: 500 })
+      const responses = []
+      const pageSize = 1000
+      for (let offset = 0; ; offset += pageSize) {
+        const { data: page, error } = await adminDb!
+          .from('event_responses')
+          .select('*')
+          .eq('event_slug', eventSlug)
+          .order('created_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(offset, offset + pageSize - 1)
+        if (error) {
+          console.error('Error fetching responses:', error)
+          return NextResponse.json({ error: 'Failed to fetch responses' }, { status: 500 })
+        }
+        responses.push(...(page || []))
+        if (!page || page.length < pageSize) break
       }
 
       return NextResponse.json({ responses: responses || [] })
     } else {
       // Get all unique event slugs with counts
-      const { data: responses, error } = await adminDb
+      const { data: responses, error } = await adminDb!
         .from('event_responses')
         .select('event_slug, created_at')
 

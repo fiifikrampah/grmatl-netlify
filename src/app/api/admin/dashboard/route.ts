@@ -1,6 +1,7 @@
-import { createClient } from '@/lib/supabase/server'
+import { getAdminUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
+import { decodeJsonRows, getD1 } from '@/lib/d1'
 
 /**
  * Unified dashboard endpoint: returns summary stats, per-group counts with
@@ -9,39 +10,32 @@ import { NextResponse } from 'next/server'
  */
 export async function GET() {
   try {
-    const supabase = await createClient()
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser()
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const { data: adminUser, error: adminError } = await supabase
-      .from('admin_users')
-      .select('*')
-      .ilike('email', user.email?.toLowerCase().trim() || '')
-      .single()
-
-    if (adminError || !adminUser) {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 })
-    }
+    if (!await getAdminUser()) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 
     // Use service-role client for reads so RLS can't silently hide rows from
     // admins. Safe because we just verified the caller is in admin_users.
-    const adminDb = createAdminClient()
-    const [eventRes, connectRes] = await Promise.all([
-      adminDb
-        .from('event_responses')
+    const adminDb = process.env.DATA_BACKEND === 'd1' ? null : createAdminClient()
+    const readAll = async <T,>(getPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) => {
+      const rows: T[] = []
+      const pageSize = 1000
+      for (let offset = 0; ; offset += pageSize) {
+        const { data, error } = await getPage(offset, offset + pageSize - 1)
+        if (error) return { data: rows, error }
+        rows.push(...(data || []))
+        if (!data || data.length < pageSize) return { data: rows, error: null }
+      }
+    }
+    const db = await getD1()
+    const [eventRes, connectRes] = db ? await Promise.all([
+      db.prepare('SELECT id, event_slug, response_data, created_at FROM event_responses ORDER BY created_at DESC, id DESC').all<{ id: string; event_slug: string; response_data: unknown; created_at: string }>().then(({ results }) => ({ data: decodeJsonRows(results, 'response_data'), error: null })),
+      db.prepare('SELECT id, form_type, submission_data, created_at FROM connect_submissions ORDER BY created_at DESC, id DESC').all<{ id: string; form_type: string; submission_data: unknown; created_at: string }>().then(({ results }) => ({ data: decodeJsonRows(results, 'submission_data'), error: null })),
+    ]) : await Promise.all([
+      readAll((from, to) => adminDb!.from('event_responses')
         .select('id, event_slug, response_data, created_at')
-        .order('created_at', { ascending: false }),
-      adminDb
-        .from('connect_submissions')
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)),
+      readAll((from, to) => adminDb!.from('connect_submissions')
         .select('id, form_type, submission_data, created_at')
-        .order('created_at', { ascending: false }),
+        .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)),
     ])
 
     if (eventRes.error) {

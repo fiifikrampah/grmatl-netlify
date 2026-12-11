@@ -1,7 +1,18 @@
+import { cloudflareAuth } from '@/lib/auth'
 import { createClient } from '@/lib/supabase/server'
 import { NextResponse } from 'next/server'
 
 export async function POST(request: Request) {
+  if (process.env.AUTH_BACKEND === 'd1') {
+    try {
+      const auth = await cloudflareAuth()
+      const url = new URL('/api/auth/sign-in/email', request.url)
+      return await auth.handler(new Request(url, { method: 'POST', headers: request.headers, body: request.body, duplex: 'half' } as RequestInit))
+    } catch (error) {
+      console.error('Login failed:', error)
+      return NextResponse.json({ error: 'Internal server error' }, { status: 500 })
+    }
+  }
   try {
     const { email, password } = await request.json()
 

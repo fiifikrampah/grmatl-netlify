@@ -3,17 +3,16 @@ import { Resend } from 'resend'
 import { NextResponse, after } from 'next/server'
 import { getEventBySlug } from '@/lib/events.config'
 import { GALA_EVENT_SLUG, validateGalaRegistration } from '@/lib/gala-registration'
+import { MEMBERSHIP_SLUG } from '@/lib/membership'
+import { getD1 } from '@/lib/d1'
 
 const NOTIFICATION_EMAIL = 'grmmedia16@gmail.com'
 
-// Module-scope clients: created once per warm invocation instead of per request.
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!
-const supabaseKey =
-  process.env.SUPABASE_SERVICE_ROLE_KEY ||
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-const supabase = createClient(supabaseUrl, supabaseKey, {
-  auth: { autoRefreshToken: false, persistSession: false },
-})
+function getSupabase() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+  return createClient(url, key, { auth: { autoRefreshToken: false, persistSession: false } })
+}
 
 const resendApiKey = process.env.RESEND_API_KEY
 const resend = resendApiKey ? new Resend(resendApiKey) : null
@@ -65,6 +64,10 @@ export async function POST(request: Request) {
     const body = await request.json()
     const { event_slug, response_data } = body
 
+    if (event_slug === MEMBERSHIP_SLUG) {
+      return NextResponse.json({ error: 'Please use the membership form.' }, { status: 403 })
+    }
+
     if (!event_slug || !response_data) {
       return NextResponse.json(
         { error: 'Event slug and response data are required' },
@@ -85,7 +88,10 @@ export async function POST(request: Request) {
     }
 
     // Insert only — no .select().single() because the client doesn't need the row back.
-    const { error: insertError } = await supabase
+    const db = await getD1()
+    const { error: insertError } = db
+      ? (await db.prepare('INSERT INTO event_responses (id, event_slug, response_data) VALUES (?, ?, ?)').bind(crypto.randomUUID(), event_slug, JSON.stringify(validatedResponseData)).run(), { error: null })
+      : await getSupabase()
       .from('event_responses')
       .insert({ event_slug, response_data: validatedResponseData })
 

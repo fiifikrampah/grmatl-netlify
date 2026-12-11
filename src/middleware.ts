@@ -11,10 +11,20 @@ const SKIP_AUTH_PATHS = [
   '/live',
   '/privacy',
   '/terms',
+  '/member',
+  '/api/membership',
 ]
 const SKIP_AUTH_PREFIXES = ['/events/'] // event detail pages
 
 export async function middleware(request: NextRequest) {
+  if (process.env.AUTH_BACKEND === 'd1') {
+    if (request.nextUrl.hostname === 'grmatl.org') {
+      const url = request.nextUrl.clone()
+      url.hostname = 'www.grmatl.org'
+      return NextResponse.redirect(url, 301)
+    }
+    return NextResponse.next({ request: { headers: request.headers } })
+  }
   const path = request.nextUrl.pathname
   const skipAuth =
     SKIP_AUTH_PATHS.includes(path) ||
