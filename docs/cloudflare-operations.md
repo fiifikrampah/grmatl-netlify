@@ -14,3 +14,5 @@ To recover from an encrypted artifact:
 4. Verify the restored records and application against that separate database before changing the production binding.
 
 Supabase and the D1 database do not synchronize automatically. Before changing the public domain to Cloudflare, reconcile data written to Supabase since the last copy and verify the current public routes, admin login, notifications, deployment workflow, and a successful backup. Do not retire Supabase until the cutover and rollback plan have been verified.
+
+While Supabase remains live, `backup-supabase-transition.yml` exports its six application tables hourly as encrypted SQL for the D1 schema. This is an application-data export, not a complete PostgreSQL backup: it does not include Supabase Auth, database roles, functions, or platform metadata. The separate D1 backup contains the migrated admin accounts. After the production cutover, this transition workflow can be disabled.
