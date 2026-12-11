@@ -12,6 +12,7 @@ export default function MembershipForm() {
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [complete, setComplete] = useState(false)
+  const [memberId, setMemberId] = useState('')
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -23,12 +24,12 @@ export default function MembershipForm() {
       const response = await fetch('/api/membership', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       const body = await response.json()
       if (!response.ok) throw new Error(body.error || 'Please try again.')
-      setComplete(true); window.scrollTo({ top: 0, behavior: 'smooth' })
+      setMemberId(body.member_id || ''); setComplete(true); window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (err) { setError(err instanceof Error ? err.message : 'Please try again.') }
     finally { setBusy(false) }
   }
 
-  if (complete) return <div role="status" className="rounded-2xl border border-[#dce5ee] bg-white px-6 py-14 text-center shadow-xl sm:p-16"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1B5299]">Form received</p><h2 className="mt-4 font-[family-name:var(--font-fraunces)] text-3xl">Thank you for sharing with us.</h2><p className="mx-auto mt-4 max-w-md leading-7 text-[#536779]">We’ve received your membership form and look forward to connecting with you.</p></div>
+  if (complete) return <div role="status" className="rounded-2xl border border-[#dce5ee] bg-white px-6 py-14 text-center shadow-xl sm:p-16"><p className="text-xs font-bold uppercase tracking-[0.2em] text-[#1B5299]">Form received</p><h2 className="mt-4 font-[family-name:var(--font-fraunces)] text-3xl">Thank you for sharing with us.</h2><p className="mx-auto mt-4 max-w-md leading-7 text-[#536779]">We’ve received your membership form and look forward to connecting with you.</p>{memberId && <div className="mx-auto mt-7 max-w-xs rounded-xl border border-[#dce5ee] bg-[#f5f9fd] px-5 py-4"><p className="text-xs font-semibold uppercase tracking-wider text-[#536779]">Your member ID</p><p className="mt-1 text-2xl font-bold tabular-nums text-[#1B5299]">{memberId}</p></div>}</div>
 
   return <form onSubmit={submit} className="rounded-2xl border border-[#dce5ee] bg-white p-6 shadow-[0_18px_60px_rgba(16,46,80,0.09)] sm:p-10" aria-busy={busy}>
     <div className="mb-8 border-b border-[#e5ebf1] pb-7"><p className="text-xs font-bold uppercase tracking-[0.18em] text-[#1B5299]">Membership form</p><h2 className="mt-2 font-[family-name:var(--font-fraunces)] text-3xl">Let’s get to know you</h2><p className="mt-3 text-sm leading-6 text-[#586d80]">Fields marked * are required.</p></div>

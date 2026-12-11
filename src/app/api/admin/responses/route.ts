@@ -2,6 +2,7 @@ import { getAdminUser } from '@/lib/auth'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { NextResponse } from 'next/server'
 import { decodeJsonRows, getD1 } from '@/lib/d1'
+import { MEMBERSHIP_SLUG } from '@/lib/membership'
 
 // Get all unique event slugs and their response counts (admin only)
 export async function GET(request: Request) {
@@ -18,7 +19,10 @@ export async function GET(request: Request) {
 
     if (db) {
       if (eventSlug) {
-        const { results } = await db.prepare('SELECT * FROM event_responses WHERE event_slug = ? ORDER BY created_at DESC, id DESC').bind(eventSlug).all()
+        const query = eventSlug === MEMBERSHIP_SLUG
+          ? "SELECT r.*, printf('%04d', m.member_number) AS member_id FROM event_responses r JOIN membership_numbers m ON m.response_id = r.id WHERE r.event_slug = ? ORDER BY r.created_at DESC, r.id DESC"
+          : 'SELECT * FROM event_responses WHERE event_slug = ? ORDER BY created_at DESC, id DESC'
+        const { results } = await db.prepare(query).bind(eventSlug).all()
         return NextResponse.json({ responses: decodeJsonRows(results, 'response_data') })
       }
       const { results } = await db.prepare('SELECT event_slug AS slug, count(*) AS response_count, max(created_at) AS latest_response FROM event_responses GROUP BY event_slug ORDER BY latest_response DESC').all()

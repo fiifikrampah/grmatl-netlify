@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server'
-import { createAdminClient } from '@/lib/supabase/admin'
 import { MEMBERSHIP_SLUG, validateMembership } from '@/lib/membership'
 import { getD1 } from '@/lib/d1'
 
@@ -10,14 +9,15 @@ export async function POST(request: Request) {
     const result = validateMembership(await request.json())
     if (!result.data) return NextResponse.json({ error: result.error }, { status: 400 })
     const db = await getD1()
-    const { error } = db
-      ? (await db.prepare('INSERT INTO event_responses (id, event_slug, response_data) VALUES (?, ?, ?)').bind(crypto.randomUUID(), MEMBERSHIP_SLUG, JSON.stringify(result.data)).run(), { error: null })
-      : await createAdminClient().from('event_responses').insert({ event_slug: MEMBERSHIP_SLUG, response_data: result.data })
-    if (error) {
-      console.error('Membership submission failed:', error.code)
-      return NextResponse.json({ error: 'We could not save your form. Please try again.' }, { status: 500 })
-    }
-    return NextResponse.json({ ok: true }, { status: 201 })
+    if (!db) return NextResponse.json({ error: 'We could not save your form. Please try again.' }, { status: 503 })
+    const responseId = crypto.randomUUID()
+    const [, assigned] = await db.batch<{ member_id: string }>([
+      db.prepare('INSERT INTO event_responses (id, event_slug, response_data) VALUES (?, ?, ?)').bind(responseId, MEMBERSHIP_SLUG, JSON.stringify(result.data)),
+      db.prepare("SELECT printf('%04d', member_number) AS member_id FROM membership_numbers WHERE response_id = ?").bind(responseId),
+    ])
+    const memberId = assigned.results[0]?.member_id
+    if (!memberId) throw new Error('Membership number was not assigned')
+    return NextResponse.json({ ok: true, member_id: memberId }, { status: 201 })
   } catch (error) {
     console.error('Membership submission error:', error instanceof Error ? error.message : 'Unknown error')
     return NextResponse.json({ error: 'We could not save your form. Please try again.' }, { status: 500 })

@@ -4,7 +4,10 @@ export interface Query {
   first<T = Record<string, unknown>>(): Promise<T | null>
   run(): Promise<unknown>
 }
-export interface Database { prepare(sql: string): Query }
+export interface Database {
+  prepare(sql: string): Query
+  batch<T = Record<string, unknown>>(queries: Query[]): Promise<{ results: T[] }[]>
+}
 
 export async function getD1(): Promise<Database | null> {
   if (process.env.DATA_BACKEND !== 'd1') return null

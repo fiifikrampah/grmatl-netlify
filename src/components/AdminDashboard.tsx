@@ -124,6 +124,7 @@ function keyPriority(key: string): number {
   if (/^firstname$/.test(k)) return 1
   if (/^lastname$/.test(k)) return 2
   if (/(phone|mobile|cell)/.test(k)) return 3
+  if (k === 'memberid') return 3.5
   if (/email/.test(k)) return 4
   if (/(address|city|state|zip|country)/.test(k)) return 5
   return 99
@@ -224,11 +225,11 @@ export default function AdminDashboard() {
         const res = await fetch(`/api/admin/responses?event_slug=${encodeURIComponent(group.key)}`)
         if (res.ok) {
           const data = await res.json()
-          const mapped: DataRow[] = (data.responses || []).map((r: { id: string; event_slug: string; response_data: Record<string, unknown>; created_at: string }) => ({
+          const mapped: DataRow[] = (data.responses || []).map((r: { id: string; event_slug: string; response_data: Record<string, unknown>; member_id?: string; created_at: string }) => ({
             id: r.id,
             source: 'event' as const,
             group_key: r.event_slug,
-            data: r.response_data,
+            data: r.event_slug === MEMBERSHIP_SLUG ? { ...r.response_data, member_id: r.member_id } : r.response_data,
             created_at: r.created_at,
           }))
           setRows(mapped)
@@ -370,7 +371,8 @@ export default function AdminDashboard() {
       <div className="min-h-screen">
         {(() => {
           const isEvent = selected.source === 'event'
-          const noun = isEvent ? 'registration' : 'submission'
+          const isMembership = isEvent && selected.key === MEMBERSHIP_SLUG
+          const noun = isMembership ? 'member' : isEvent ? 'registration' : 'submission'
           const todayStart = new Date()
           todayStart.setHours(0, 0, 0, 0)
           const todayCount = rows.filter((r) => new Date(r.created_at) >= todayStart).length
@@ -382,9 +384,11 @@ export default function AdminDashboard() {
           const searched = !q
             ? rows
             : rows.filter((row) =>
-                Object.values(row.data).some((v) =>
-                  cellValue(v).toLowerCase().includes(q)
-                )
+                Object.entries(row.data).some(([key, value]) => {
+                  const text = cellValue(value).toLowerCase()
+                  const digits = q.replace(/\D/g, '')
+                  return text.includes(q) || (isPhoneKey(key) && digits.length > 0 && text.replace(/\D/g, '').includes(digits))
+                })
               )
 
           const sortedRows = [...searched].sort((a, b) => {
@@ -486,9 +490,10 @@ export default function AdminDashboard() {
                     <Search className="h-4 w-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
                     <input
                       type="text"
+                      aria-label={isMembership ? 'Search members by name, phone, or ID' : `Search ${noun}s`}
                       value={detailSearch}
                       onChange={(e) => setDetailSearch(e.target.value)}
-                      placeholder={`Search ${noun}s…`}
+                      placeholder={isMembership ? 'Search name, phone, or ID…' : `Search ${noun}s…`}
                       className="w-full pl-9 pr-3 py-2 bg-white border border-gray-200 rounded-lg text-sm focus:ring-2 focus:ring-grm-primary/20 focus:border-grm-primary/40 focus:outline-none"
                     />
                   </div>
@@ -556,6 +561,7 @@ export default function AdminDashboard() {
                                   </span>
                                 )}
                               </div>
+                              {isMembership && row.data.member_id != null && <div className="mt-0.5 text-xs font-semibold text-gray-500 tabular-nums">Member ID {cellValue(row.data.member_id)}</div>}
                               {summaryKey && (
                                 <div className="text-sm text-gray-600 truncate mt-0.5">
                                   {cellValue(row.data[summaryKey])}

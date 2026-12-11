@@ -35,7 +35,7 @@ function xml(value: string) {
 
 export function membershipWorkbook(rows: Record<string, unknown>[]) {
   const columns: [string, string][] = [
-    ['Full Name', 'full_name'], ['Cell Phone', 'cell_phone'], ['Date of Birth', 'date_of_birth'],
+    ['Full Name', 'full_name'], ['Cell Phone', 'cell_phone'], ['Member ID', 'member_id'], ['Date of Birth', 'date_of_birth'],
     ['Hometown & Country', 'hometown_country'], ['Address', 'address'], ['Spouse Name', 'spouse_name'],
     ['Children Names', 'children_names'], ['Parents Names', 'parents_names'], ['Ministries', 'ministries'],
     ['Baptized', 'baptized'], ['Baptism Date', 'baptism_date'], ['Submitted At', 'created_at'],
@@ -43,7 +43,7 @@ export function membershipWorkbook(rows: Record<string, unknown>[]) {
   const cell = (value: unknown) => `<c t="inlineStr"><is><t xml:space="preserve">${xml(Array.isArray(value) ? value.join(', ') : String(value ?? ''))}</t></is></c>`
   const body = [columns.map(([title]) => title), ...rows.map(row => columns.map(([, key]) => row[key]))]
     .map((values, i) => `<row r="${i + 1}">${values.map(cell).join('')}</row>`).join('')
-  const sheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="2" width="24" customWidth="1"/><col min="3" max="12" width="25" customWidth="1"/></cols><sheetData>${body}</sheetData><autoFilter ref="A1:L${rows.length + 1}"/></worksheet>`
+  const sheet = `<?xml version="1.0" encoding="UTF-8"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols><col min="1" max="2" width="24" customWidth="1"/><col min="3" max="13" width="25" customWidth="1"/></cols><sheetData>${body}</sheetData><autoFilter ref="A1:M${rows.length + 1}"/></worksheet>`
   return zip([
     { name: '[Content_Types].xml', content: '<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>' },
     { name: '_rels/.rels', content: '<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>' },
